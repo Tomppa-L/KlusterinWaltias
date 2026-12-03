@@ -1,0 +1,23 @@
+name: Uusi kysymys tai ominaisuus
+description: Ehdota kysymystä, aihetta tai ominaisuutta
+title: "[Idea] "
+labels: ["idea"]
+body:
+  - type: dropdown
+    id: tyyppi
+    attributes:
+      label: Mitä ehdotat?
+      options:
+        - Uusi kysymys
+        - Uusi aihealue (esim. tallennus, verkko, GitOps)
+        - Uusi labratehtävä
+        - Pelin ominaisuus
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Ehdotus
+      description: Jos ehdotat kysymystä, kirjoita tilanne, oikea vastaus ja mielellään yksi uskottava väärä vastaus.
+    validations:
+      required: true

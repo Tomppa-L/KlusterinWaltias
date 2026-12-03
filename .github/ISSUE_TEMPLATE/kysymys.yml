@@ -1,0 +1,49 @@
+name: Ongelma kysymyksessä
+description: Väärä tieto, epäselvä muotoilu tai liian helppo tai vaikea kysymys
+title: "[Kysymys] "
+labels: ["kysymys"]
+body:
+  - type: markdown
+    attributes:
+      value: Kiitos! Kun painoit pelissä "Ilmoita ongelmasta", kysymyksen tiedot täyttyivät valmiiksi. Kerro vain, mikä meni pieleen.
+  - type: dropdown
+    id: ongelma
+    attributes:
+      label: Mikä on vialla?
+      options:
+        - Väärä tai vanhentunut tieto
+        - Usea vastaus on oikein
+        - Epäselvä kysymys tai vastausvaihtoehto
+        - Kirjoitettu komento hylättiin, vaikka se on oikein
+        - Liian helppo
+        - Liian vaikea
+        - Muu
+    validations:
+      required: true
+  - type: textarea
+    id: kuvaus
+    attributes:
+      label: Kerro tarkemmin
+      description: Jos tieto on väärä, lisää mieluiten linkki dokumentaatioon.
+    validations:
+      required: true
+  - type: input
+    id: kysymys-id
+    attributes:
+      label: Kysymyksen tunnus
+  - type: textarea
+    id: kysymys
+    attributes:
+      label: Kysymys
+  - type: textarea
+    id: vastaus
+    attributes:
+      label: Oma vastaukseni
+  - type: textarea
+    id: oikea
+    attributes:
+      label: Pelin oikea vastaus
+  - type: input
+    id: versio
+    attributes:
+      label: Pelin versio

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klusterin Waltias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kannustava valmentaja, tarkka komennoissa, ripaus lavan energiaa
+   IDEA: keikkalava: pelaaja on soittaja, joka nousee tasolta toiselle valokeilassa
+   PICTURE: tumma lava, oikealla valossa kimalteleva kitara, vasemmalla terminaali ja tasot
+   COLOUR and TYPE: kitaran kulta pääväri, valojuovan syaani toinen, punainen vain virheille; Barlow Condensed, Barlow, JetBrains Mono
+   LAYOUT: peli vasemmassa sarakkeessa, kitara jää näkyviin oikealle; kapealla näytöllä kuva himmenee taustaksi */
+:root{color-scheme:dark;
+--bg:rgba(14,15,20,.92);--panel:rgba(20,21,28,.9);--ink:#f3f1ec;--mute:#b4b2ad;--line:#3a3b44;
+--acc:#f6b73c;--accink:#1d1404;--cyan:#6fd6ff;
+--red:#ff5a5f;--redbg:rgba(70,18,22,.92);--teal:#3fd1b4;--tealbg:rgba(12,48,43,.92);--amb:#f6b73c;--ambbg:rgba(58,42,10,.9);
+--term:#101116;--termink:#ecebe6;--termmute:#9a9aa3}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#06070b;color:var(--ink);font:16px/1.55 "Barlow",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,6vw,64px);font-weight:800;letter-spacing:.01em}h2{font-size:22px}h3{font-size:18px}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,7,11,.95) 0%,rgba(6,7,11,.88) 40%,rgba(6,7,11,.4) 60%,rgba(6,7,11,0) 78%),url(tausta.jpg) 72% center/cover no-repeat,#06070b}
+.wrap{max-width:min(880px,58vw);margin:0;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:20px}
+header p{margin:6px 0 0;color:#d8d6d0;max-width:62ch}
+.modes{display:flex;flex-wrap:wrap;gap:6px;background:var(--panel);padding:4px;border-radius:12px}
+.modes button{border:0;background:none;padding:10px 16px;border-radius:9px;min-height:44px;font-weight:500}
+.modes button[aria-pressed=true]{background:var(--acc);color:var(--accink);font-weight:700}
+.game{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.term{background:rgba(16,17,22,.94);border:1px solid #2c2d36;color:var(--termink);border-radius:16px;overflow:hidden;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#22242b;font-size:13px;color:var(--termmute)}
+.bar i{width:11px;height:11px;border-radius:50%;background:#3a3d47}.bar i:first-child{background:#ff5f57}.bar span{margin-left:auto}
+.q{padding:22px clamp(16px,3vw,28px) 6px}
+.lvl{font-size:13px;color:var(--termmute);margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tag{font-size:12px;padding:2px 8px;border-radius:6px;background:#343743;color:#e9eaee}
+.qt{font-size:clamp(18px,2.3vw,22px);font-weight:500;line-height:1.38;margin:0 0 12px}
+pre.out{margin:0 0 12px;background:#0d0e12;border:1px solid #2c2f39;border-radius:10px;padding:12px 14px;font:13px/1.5 "JetBrains Mono",monospace;color:#d6d8de;overflow-x:auto;white-space:pre}
+pre.out .hl{color:#ff8a8f}
+.prompt{font-family:"JetBrains Mono",monospace;color:var(--cyan);font-size:15px}
+.cur{display:inline-block;width:9px;height:18px;background:var(--cyan);vertical-align:-3px;margin-left:4px;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.cur{animation:none}}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px clamp(16px,3vw,28px) 22px}
+.opts.long{grid-template-columns:1fr}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;background:#20222a;border:1px solid #343743;border-radius:12px;padding:12px 14px;min-height:56px;color:var(--termink)}
+.opt b{flex:none;width:26px;height:26px;border-radius:7px;background:#343743;display:grid;place-items:center;font-size:13px}
+.opt span{padding-top:2px;overflow-wrap:break-word}.nw{white-space:nowrap}.opt code{font-size:14px}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt.ok{background:#0f3a35;border-color:#35c2b2}.opt.ok b{background:#35c2b2;color:#08201d}
+.opt.bad{background:#3d1518;border-color:#ff4d55}.opt.bad b{background:#ff4d55;color:#fff}
+.opt.gone{visibility:hidden}.opt:disabled{cursor:default}
+.typer{padding:12px clamp(16px,3vw,28px) 22px}
+.typer form{display:flex;gap:8px;align-items:center;background:#0d0e12;border:1px solid #343743;border-radius:12px;padding:6px 6px 6px 14px}
+.typer form:focus-within{border-color:var(--cyan)}
+.typer label{color:var(--cyan);font-family:"JetBrains Mono",monospace;flex:none}
+.typer input{flex:1;background:none;border:0;color:#e9eaee;font:16px "JetBrains Mono",monospace;padding:10px 4px;min-height:44px}
+.typer input:focus{outline:none}
+.go{border:0;background:var(--acc);color:var(--accink);border-radius:9px;padding:10px 16px;min-height:44px;font-weight:700;flex:none}
+.typemsg{margin-top:10px;font-size:15px;color:#f2b544;min-height:1.4em}
+.giveup{background:none;border:0;color:#8f93a0;text-decoration:underline;padding:8px 0;min-height:40px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tool{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:500}
+.tool:disabled{opacity:.4;cursor:default;text-decoration:line-through}.tool svg{width:18px;height:18px}
+.tool.walk{margin-left:auto}
+.hint{margin-top:12px;background:var(--panel);border-left:4px solid var(--teal);padding:12px 14px;border-radius:0}
+.fb{margin-top:14px;border-radius:14px;padding:18px 20px}
+.fb.ok{background:var(--tealbg)}.fb.bad{background:var(--redbg)}
+.fb h2{font-size:21px;margin-bottom:6px}.fb.ok h2{color:var(--teal)}.fb.bad h2{color:var(--red)}
+.fb p{margin:6px 0}.why{border-left:3px solid var(--red);padding-left:10px}
+.try{display:flex;gap:8px;align-items:center;background:var(--term);color:var(--termink);border-radius:10px;padding:10px 12px;margin:10px 0}
+.try code{flex:1;font-size:14px;overflow-wrap:break-word}.try code::before{content:"$ ";color:var(--cyan)}
+.copy{border:0;background:#343743;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px;font-size:13px;flex:none}
+.next{border:0;background:var(--acc);color:var(--accink);border-radius:10px;padding:12px 22px;min-height:48px;font-weight:700;font-size:16px}
+aside{background:var(--panel);border-radius:16px;padding:12px;order:-1}aside h2{font-size:18px;margin-bottom:8px}
+.ladder{list-style:none;margin:0;padding:0 0 4px;display:flex;flex-direction:row;overflow-x:auto;gap:6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.ladder li{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;min-width:76px;text-align:center;border-radius:9px;font-size:12px;scroll-snap-align:center}
+.ladder li .nm{display:none}.ladder li .xp{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.ladder li.safe{font-weight:700;box-shadow:inset 0 0 0 1px var(--acc)}.ladder li.done svg path{fill:var(--teal)}
+.ladder li.now{background:var(--acc);color:var(--accink)}.ladder li.now .xp{color:var(--accink)}.ladder li.now svg path{fill:var(--accink)}
+.ladder li.band{font-size:12px;color:var(--mute);padding:8px 10px 2px;font-weight:500}
+.ladder svg{width:18px;height:20px;flex:none}.ladder svg path{fill:var(--line)}
+.legend{font-size:13px;color:var(--mute);margin-top:10px}
+.end{padding:28px clamp(16px,3vw,28px)}
+.end h2{font-size:clamp(26px,3.4vw,36px);margin:8px 0}
+.end .big{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:800;font-size:clamp(44px,7vw,72px);color:var(--acc);line-height:1}
+.end p{color:#cfcdc8}.end .reason{background:#20222a;border-left:4px solid var(--acc);padding:10px 14px;color:#e9eaee}.end .split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.end .split div{background:#20222a;border-radius:10px;padding:10px 12px;font-size:14px;color:#c9ccd5}.end .split b{display:block;font-size:22px;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ghost{border:1px solid #4a4e5c;background:none;color:#fff;border-radius:10px;padding:12px 18px;min-height:48px;font-weight:500}
+.score{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.score div{flex:1 1 140px;background:var(--panel);border-radius:12px;padding:10px 14px}
+.score small{display:block;font-size:13px;color:var(--mute)}
+.score b{font-family:"Barlow Condensed",system-ui,sans-serif;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score .risk{background:var(--redbg)}.score .risk b{color:var(--red)}.score .safe b{color:var(--teal)}.score div:nth-child(2) b{color:var(--acc)}
+.beta{display:inline-block;vertical-align:middle;font:700 13px/1 "Barlow",system-ui,sans-serif;letter-spacing:.02em;background:var(--cyan);color:#04161e;border-radius:6px;padding:5px 8px;margin-left:12px;position:relative;top:-10px}
+.betabar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--ambbg);border-radius:12px;padding:10px 14px;margin:0 0 18px;font-size:15px}
+.betabar a,.fblink{font-weight:700}
+.fblink{display:inline-flex;align-items:center;min-height:44px;margin-left:12px;color:var(--acc)}
+.end .fblink{color:var(--acc);margin-left:0}
+.lab{display:none}.lab.on{display:block}.game.off{display:none}
+.labhead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;margin-bottom:20px}
+.labhead p{margin:8px 0;color:var(--mute)}
+.req{background:var(--ambbg);border-radius:14px;padding:16px 18px}.req h3{color:var(--amb);margin-bottom:6px}.req ul{margin:6px 0 0;padding-left:20px}
+.prog{height:10px;background:var(--panel);border-radius:6px;overflow:hidden;margin:10px 0 4px}.prog i{display:block;height:100%;background:var(--teal);width:0;transition:width .3s}
+.mission{border:1px solid var(--line);border-radius:14px;margin-bottom:12px;background:var(--bg)}
+.mission summary{list-style:none;display:flex;gap:12px;align-items:center;padding:14px 16px;cursor:pointer;min-height:56px}
+.mission summary::-webkit-details-marker{display:none}
+.mission .n{flex:none;width:32px;height:32px;border-radius:9px;background:var(--panel);display:grid;place-items:center;font-weight:700}
+.mission.ok .n{background:var(--teal);color:#fff}
+.mission summary small{display:block;color:var(--mute);font-size:14px;font-weight:400}
+.mission .body{padding:0 16px 16px}
+.mission ol{padding-left:20px;margin:8px 0}.mission li{margin:10px 0}
+.mission .chk{background:var(--tealbg);border-radius:10px;padding:10px 12px;margin-top:10px}
+.mission .warn{background:var(--redbg);border-radius:10px;padding:10px 12px;margin-top:10px}
+.mark{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:500;min-height:44px}
+.mark input{width:22px;height:22px;accent-color:var(--teal)}
+footer{color:var(--mute);font-size:13px;margin-top:28px;background:rgba(6,7,11,.7);border-radius:12px;padding:12px 14px}
+a{color:var(--acc)}
+@media(max-width:1100px){.wrap{max-width:none}body::before{background:linear-gradient(rgba(6,7,11,.84),rgba(6,7,11,.9)),url(tausta-pieni.jpg) 74% center/cover no-repeat,#06070b}}
+@media(max-width:860px){.legend,aside h2{display:none}.labhead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.score div{padding:8px 10px}.score small{font-size:12px;line-height:1.3}.score b{font-size:17px}.score .lg{display:none}.opts{grid-template-columns:1fr}.tool.walk{margin-left:0}.end .split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Klusterin Waltias<span class="beta">BETA</span></h1>
+    <p>OpenShift®-osaamista neljässä vaiheessa: valitse oikea komento tilanteeseen, tulkitse oireet, kirjoita komento itse ja tee lopuksi kaikki oikeassa klusterissa.</p>
+  </div>
+  <div class="modes" role="group" aria-label="Näkymä">
+    <button id="mGame" aria-pressed="true">Peli</button>
+    <button id="mPrac" aria-pressed="false">Harjoitus</button>
+    <button id="mLab" aria-pressed="false">Labra</button>
+  </div>
+</header>
+
+<div class="betabar" role="note"><span><strong>Avoin beta:</strong> peli kehittyy pelaajien palautteen mukaan pienin askelin. Löysitkö virheen tai keksitkö hyvän kysymyksen?</span><a id="fbTop" href="#" target="_blank" rel="noopener">Anna palautetta</a></div>
+
+<div class="game" id="gameView">
+  <main>
+    <div class="score" id="score" aria-live="polite"></div>
+    <section class="term" aria-live="polite">
+      <div class="bar"><i></i><i></i><i></i><span id="barTxt">oc-visa</span></div>
+      <div id="stage"></div>
+    </section>
+    <div class="tools" id="tools">
+      <button class="tool" id="l50"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 5h6v14H5z"/><path fill="currentColor" opacity=".35" d="M13 5h6v14h-6z"/></svg><span id="l50t">Poista kaksi</span></button>
+      <button class="tool" id="lHint"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3zm-2.5 16h5v2h-5z"/></svg>Kysy mentorilta</button>
+      <button class="tool" id="lSwap"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h11l-3-3 1.4-1.4L22 8l-5.6 5.4L15 12l3-3H7zm10 10H6l3 3-1.4 1.4L2 16l5.6-5.4L9 12l-3 3h11z"/></svg>Vaihda kysymys</button>
+      <button class="tool walk" id="lWalk">Lopeta ja ota pisteet</button>
+    </div>
+    <div id="extra"></div>
+  </main>
+  <aside aria-label="Tasot">
+    <h2>Polku Klusterin Waltiaaksi</h2>
+    <ol class="ladder" id="ladder"></ol>
+    <div class="legend">Kullanvärinen ruutu on taso, jota yrität nyt. Kehystetyt tasot 5 ja 10 ovat turvatasoja: väärä vastaus pudottaa viimeisimmälle läpäistylle turvatasolle. Tasoilla 11–15 komento kirjoitetaan itse, ja yrityksiä on kaksi.</div>
+  </aside>
+</div>
+
+<section class="lab" id="labView" aria-labelledby="labT">
+  <div class="labhead">
+    <div>
+      <h2 id="labT">Käytännön harjoitus omassa klusterissa</h2>
+      <p>Peli opettaa tunnistamaan. Työssä pärjää vasta, kun on tehnyt itse. Nämä kahdeksan tehtävää käyvät läpi samat asiat oikeassa OpenShift-klusterissa: julkaiset sovelluksen, rikot sen tahallaan, selvität vian ja korjaat sen.</p>
+      <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+      <div id="progTxt" class="mono" style="font-size:14px;color:var(--mute)"></div>
+    </div>
+    <div class="req">
+      <h3>Mitä tarvitset</h3>
+      <ul>
+        <li><a href="https://developers.redhat.com/products/openshift-local/overview">Red Hat OpenShift Local</a> ja ilmainen Red Hat -tili</li>
+        <li>OpenShift-presetille 4 fyysistä CPU-ydintä, 10,5 Gt vapaata muistia ja 35 Gt levytilaa (OpenShift Local 2.41). Vaatimukset voivat muuttua versioittain, ks. <a href="https://docs.redhat.com/en/documentation/red_hat_openshift_local/">dokumentaatio</a>.</li>
+        <li>Kevyempi vaihtoehto: selaimessa toimiva <a href="https://developers.redhat.com/developer-sandbox">Developer Sandbox</a>, 30 päivän maksuton kokeilu. Siinä on yksi valmis projekti, joten tehtävät 2–6 onnistuvat, kun ohitat komennon oc new-project. Tehtävät 1, 7 ja 8 vaativat OpenShift Local -ympäristön.</li>
+      </ul>
+    </div>
+  </div>
+  <div id="missions"></div>
+</section>
+
+<footer>Klusterin Waltias on epävirallinen harjoituspeli, eikä sillä ole yhteyttä Red Hat, LLC -yhtiöön. Tavaramerkkejä käytetään vain tunnistamiseen. Komennot on tarkistettu OpenShift 4 -dokumentaatiota vasten. Kokeile ylläpitokomentoja vain testiklusterissa.<br><span lang="en">OpenShift is a trademark of Red Hat, LLC, registered in the United States and other countries. Klusterin Waltias has no affiliation with Red Hat, LLC.</span><br>Versio 1.0.0 (beta) · <a href="https://github.com/Tomppa-L/KlusterinWaltias/issues">Ilmoita virheestä tai ehdota kysymystä</a> · <a href="https://github.com/Tomppa-L/KlusterinWaltias">Lähdekoodi GitHubissa</a></footer>
+</div>
+
+<script>
+{
+const VER="1.0.0",REPO="https://github.com/Tomppa-L/KlusterinWaltias";
+const issue=(tpl,title,fields)=>{const u=new URLSearchParams({template:tpl,title});for(const[k,v]of Object.entries(fields||{}))if(v!=null&&v!=="")u.set(k,String(v).slice(0,600));u.set("versio",VER);return `${REPO}/issues/new?${u}`};
+const LV=[["Harjoittelija",10],["Podien kaitsija",20],["Lokien lukija",40],["Projektin pyörittäjä",80],["Junior-operaattori",150,1],["Vianetsijä",250],["Oireiden tulkitsija",400],["Rollout-ammattilainen",600],["Tuotannon turvaaja",900],["Platform engineer",1300,1],["Komentorivin taitaja",1800],["Oikeuksien vartija",2500],["Noden kuiskaaja",3500],["SRE-legenda",5000],["Klusterin Waltias",7500]];
+const DEP=n=>[new RegExp("(^|\\s)(deployment|deploy|deployments|deployment\\.apps)[/ ]"+n+"(\\s|$)"),"kohde deployment/"+n];
+const Q=[
+{d:1,k:"Tilanne",q:"Deployment web lukee ConfigMapin arvot ympäristömuuttujiksi. Päivitit ConfigMapin, ja podit pitää käynnistää uudelleen ilman katkoa. Mikä komento?",
+ o:["oc rollout restart deployment/web","oc delete pods --all","oc scale deployment/web --replicas=0","oc rollout undo deployment/web"],
+ w:[,"Poistaa kaikki projektin podit kerralla, myös muiden sovellusten. Tulos on katko.","Ajaa sovelluksen alas, eikä se nouse ilman toista skaalausta. Tämäkin aiheuttaa katkon.","Palaa edelliseen versioon, mikä ei ole sama asia kuin uudelleenkäynnistys."],
+ h:"Etsi komento, joka vaihtaa podit vähitellen.",ex:"rollout restart käynnistää podit uudelleen rullaavana päivityksenä. Oletusasetuksilla vain osa podeista vaihtuu kerrallaan, joten palvelu pysyy pystyssä, kun replikoita on useampi kuin yksi. Ympäristömuuttujat luetaan vain kontin käynnistyessä, siksi uudelleenkäynnistys tarvitaan.",c:"oc rollout restart deployment/web"},
+{d:1,k:"Tilanne",q:"Podi web-7d9f on CrashLoopBackOff-tilassa. Haluat nähdä, miksi edellinen kontti kaatui.",
+ o:["oc logs web-7d9f --previous","oc logs web-7d9f","oc rsh web-7d9f","oc describe deployment/web"],
+ w:[,"Näyttää uuden kontin lokin, joka on usein tyhjä tai kesken. Kaatumisen syy on edellisessä.","Kaatuvaan konttiin ei yleensä ehdi kirjautua, ja yhteys katkeaa, kun kontti kaatuu.","Kertoo deploymentin asetukset, mutta ei kontin lokia."],
+ h:"Tarvitset edellisen kontin lokin.",ex:"--previous eli -p näyttää edellisen, kaatuneen kontin lokin. CrashLoopBackOffin syy löytyy yleensä juuri sieltä.",c:"oc logs web-7d9f --previous"},
+{d:1,k:"Tilanne",q:"Sovellus tulostaa valtavasti lokia. Haluat nähdä vain viimeiset 50 riviä.",
+ o:["oc logs deployment/web --tail=50","oc logs deployment/web --since=50s","oc logs deployment/web --limit-bytes=50","oc logs deployment/web -f"],
+ w:[,"--since rajaa ajan mukaan (50 sekuntia), ei rivimäärän mukaan.","Rajaa tavuina: 50 tavua on alle rivin.","Tulostaa koko lokin ja jää seuraamaan."],
+ h:"Sama idea kuin Linuxin tail-komennossa.",ex:"--tail=50 näyttää viimeiset rivit. Yhdistelmä --tail=50 -f näyttää lopun ja jää seuraamaan.",c:"oc logs deployment/web --tail=50"},
+{d:1,k:"Tilanne",q:"Sinulla on oikeudet koko klusteriin. Haluat nähdä kaikkien projektien podit kerralla.",
+ o:["oc get pods -A","oc get pods","oc get all","oc projects"],
+ w:[,"Näyttää vain nykyisen projektin podit.","Näyttää useita resurssityyppejä, mutta vain nykyisestä projektista.","Listaa projektit, ei podeja."],
+ h:"Valinta tarkoittaa kaikkia nimiavaruuksia.",ex:"-A eli --all-namespaces. Ilman riittäviä oikeuksia saat Forbidden-virheen.",c:"oc get pods -A"},
+{d:1,k:"Tilanne",q:"Haluat tallentaa deploymentin määrittelyn tiedostoon ja muokata sitä Gitissä.",
+ o:["oc get deployment/web -o yaml > web.yaml","oc describe deployment/web > web.yaml","oc edit deployment/web","oc explain deployment > web.yaml"],
+ w:[,"describe tuottaa ihmisen luettavaa tekstiä, joka ei kelpaa manifestiksi.","edit muokkaa resurssia suoraan klusterissa, eikä tiedosto tallennu Gittiin.","Tallentaa skeeman kuvauksen, ei resurssiasi."],
+ h:"Pyydä tulostus YAML-muodossa.",ex:"-o yaml tuottaa manifestin. Poista ennen versionhallintaan vientiä kentät status, uid, resourceVersion ja creationTimestamp.",c:"oc get deployment/web -o yaml > web.yaml"},
+{d:1,k:"Tilanne",q:"Muokkasit web.yaml-tiedostoa. Komennon pitää toimia, olipa resurssi jo olemassa tai ei.",
+ o:["oc apply -f web.yaml","oc create -f web.yaml","oc replace -f web.yaml","oc process -f web.yaml"],
+ w:[,"Päättyy AlreadyExists-virheeseen, jos resurssi on jo olemassa.","Päättyy virheeseen, jos resurssia ei vielä ole.","Käsittelee OpenShift-templaatteja, ei tavallisia manifesteja."],
+ h:"Deklaratiivinen tapa: kerro haluttu tila, ja klusteri hoitaa loput.",ex:"apply luo tai päivittää resurssin. Sama komento toimii myös CI-putkessa ja GitOpsissa.",c:"oc apply -f web.yaml"},
+{d:1,k:"Tilanne",q:"Käyttäjä kysyy, mistä osoitteesta sovellukseen pääsee klusterin ulkopuolelta.",
+ o:["oc get route web","oc get svc web","oc get endpoints web","oc describe pod web-7d9f"],
+ w:[,"Servicen ClusterIP toimii vain klusterin sisällä.","Endpointit ovat podien sisäisiä IP-osoitteita.","Podin IP on sisäinen ja vaihtuu, kun podi vaihtuu."],
+ h:"Ulkoinen pääsy OpenShift-ympäristössä kulkee routen kautta.",ex:"HOST/PORT-sarakkeessa on julkinen osoite. Jos routea ei ole, sen voi luoda komennolla oc expose service/web.",c:"oc get route web"},
+{d:1,k:"Tilanne",q:"Kehittäjä sanoo vain, että deploy ei toimi. Millä komennolla saat projektista nopean yleiskuvan?",
+ o:["oc status","oc get clusteroperators","oc adm must-gather","oc get nodes"],
+ w:[,"Klusterin operaattorit eivät liity yksittäisen projektin ongelmaan, ja kehittäjällä ei yleensä ole oikeutta niihin.","Raskas diagnostiikkapaketti tukipyyntöä varten. Liian järeä ensimmäiseksi askeleeksi.","Klusterin nodet eivät kerro projektin tilasta, eikä kehittäjä yleensä näe niitä."],
+ h:"Kysy projektin tilaa.",ex:"oc status näyttää palvelut, deploymentit, routet ja varoitukset. Lisää --suggest, niin saat vinkit korjauksiin.",c:"oc status --suggest"},
+{d:2,k:"Oire",q:"Uusi versio ei käynnisty. Mikä on oikea seuraava askel?",
+ out:"$ oc get pods\nNAME                   READY   STATUS             RESTARTS   AGE\nweb-6c9d8f7b5-x2klp    0/1     <ImagePullBackOff>   0          3m",
+ o:["oc describe pod web-6c9d8f7b5-x2klp","oc logs web-6c9d8f7b5-x2klp","oc delete pod web-6c9d8f7b5-x2klp","oc scale deployment/web --replicas=2"],
+ w:[,"Kontti ei ole koskaan käynnistynyt, joten lokeja ei ole.","Uusi podi hakee saman imagen ja kaatuu samaan virheeseen.","Lisäpodit kaatuvat samaan virheeseen."],
+ h:"Imagen haun virheilmoitus näkyy podin tapahtumissa.",ex:"describe-tulosteen Events-osasta näet tarkan syyn: väärä tagi, puuttuva pull secret tai rekisteri, johon ei ole pääsyä.",c:"oc describe pod web-6c9d8f7b5-x2klp"},
+{d:2,k:"Oire",q:"Podi on ollut Pending-tilassa kymmenen minuuttia. Mitä teet?",
+ out:"$ oc describe pod api-5f7c9-qwk2d\n...\nEvents:\n  Warning  FailedScheduling  <0/3 nodes are available: 3 Insufficient cpu.>",
+ o:["Tarkistan podin CPU-pyynnön (requests) ja pienennän sitä tai pyydän lisää kapasiteettia.","Poistan podin, jotta se ajoitetaan uudelleen.","Nostan replikoiden määrää.","Katson podin lokit komennolla oc logs."],
+ w:[,"Uusi podi pyytää yhtä paljon CPU:ta ja jää samaan jonoon.","Lisäpodit pyytävät lisää CPU:ta, mikä pahentaa tilannetta.","Podi ei ole käynnistynyt, joten lokeja ei ole."],
+ h:"Ajoittaja ei löydä nodea, jolla podin pyytämä CPU-määrä on vapaana.",ex:"Pyyntö on usein yläkanttiin. Tarkista se komennolla oc get deployment/api -o yaml ja muuta komennolla oc set resources. Projektin kiintiön näet komennolla oc describe quota.",c:"oc set resources deployment/api --requests=cpu=200m"},
+{d:2,k:"Oire",q:"Sovellus kaatuu käynnistyessään. Docker-ympäristössä sama image toimii. Mikä on oikea korjaus?",
+ out:"$ oc logs web-7d9f --previous\n<Error: EACCES: permission denied, open '/var/log/app/app.log'>",
+ o:["Sovellus kirjoittamaan /tmp-hakemistoon tai emptyDir-/PVC-liitokseen, jolla on oikeat oikeudet.","Annan palvelutilille anyuid-SCC:n, jotta kontti saa ajaa imagen määrittelemällä käyttäjällä.","Vaihdan Dockerfileen USER root.","Teen podissa oc rsh:lla chmod 777 hakemistoon."],
+ w:[,"Toimii, mutta heikentää turvallisuutta. Ei pidä olla ensimmäinen ratkaisu.","OpenShift ajaa kontin silti satunnaisella UID:llä. Root-käyttäjä on lisäksi tietoturvariski.","Muutos katoaa, kun podi käynnistyy seuraavan kerran."],
+ h:"OpenShift ajaa kontit oletuksena satunnaisella käyttäjätunnuksella.",ex:"OpenShift-ympäristön oletus-SCC (esimerkiksi restricted-v2) ajaa kontin projektille varatulla UID:llä, ei imagen omalla käyttäjällä. Red Hat -dokumentaation image-ohjeiden mukaan kirjoitettavat hakemistot tehdään ryhmän 0 kirjoitettaviksi, tai niihin liitetään oma levy.",c:"oc set volume deployment/web --add --type=emptyDir --mount-path=/var/log/app"},
+{d:2,k:"Oire",q:"Podi käynnistyy uudelleen tasaisin väliajoin kuormituksen aikana. Mikä on oikea korjaus?",
+ out:"$ oc describe pod web-7d9f\n    Last State:  Terminated\n      Reason:    <OOMKilled>\n      Exit Code: 137",
+ o:["Nostan muistirajaa (limits.memory) tai korjaan muistivuodon.","Nostan CPU-rajaa.","Lisään replikoita, jolloin kuorma jakautuu.","oc rollout restart riittää."],
+ w:[,"OOMKilled tarkoittaa muistia, ei prosessoria.","Voi auttaa, jos kuorma jakautuu tasaisesti, mutta jokainen podi voi silti ylittää rajansa.","Uudelleenkäynnistys ei poista syytä, ja podi kaatuu taas kuormassa."],
+ h:"Exit code 137 tarkoittaa, että kernel tappoi prosessin.",ex:"OOMKilled: kontti ylitti muistirajansa. Tarkista käyttö komennolla oc adm top pods ja nosta rajaa, tai selvitä, miksi muisti kasvaa.",c:"oc set resources deployment/web --limits=memory=512Mi"},
+{d:2,k:"Oire",q:"Route vastaa tällä sivulla, vaikka deployment näyttää olevan kunnossa. Mitä tarkistat ensimmäisenä?",
+ out:"$ curl -s -o /dev/null -w '%{http_code}\\n' https://web-shop.apps.lab.example.com\n<503>\n\nSelaimessa:\n<Application is not available>\nThe application is currently not serving requests at this endpoint. It may not have been started or is still starting.",
+ o:["Onko servicellä endpointteja: oc get endpoints web","Poistan routen ja luon sen uudelleen.","Käynnistän router-podit openshift-ingress-projektissa uudelleen.","Nostan replikoiden määrää."],
+ w:[,"Route ohjaa liikenteen servicelle. Vika on yleensä servicen ja podien välissä.","Koskettaa koko klusterin liikennettä, eikä yksi sovellus yleensä ole siihen syy.","Ei auta, jos service ei löydä podeja selektorillaan."],
+ h:"Route, service, podi: missä ketju katkeaa?",ex:"Tyhjä endpoint-lista tarkoittaa, että servicen selektori ei osu podeihin tai podit eivät ole valmiita. Tarkista se komennolla oc describe svc web.",c:"oc get endpoints web"},
+{d:2,k:"Seuraus",q:"Mitä tapahtuu, jos ajat tuotannossa tämän komennon ilman lisävalintoja?",
+ out:"$ oc adm drain worker-2",
+ o:["Node merkitään ensin cordon-tilaan, ja sitten komento päättyy virheeseen DaemonSet-podien (ja usein emptyDir-podien) takia. Node jää ajoitukseen kelpaamattomaksi.","Kaikki podit, myös DaemonSetien podit, poistetaan ja node sammuu.","Node poistetaan klusterista.","Mitään ei tapahdu ennen kuin vahvistat kyselyyn."],
+ w:[,"drain ei sammuta nodea, eikä se poista DaemonSet-podeja ilman lisävalintaa.","drain ei poista nodea. Se tehtäisiin komennolla oc delete node.","oc ei kysy vahvistusta."],
+ h:"Lähes jokaisella nodella on DaemonSet-podeja, esimerkiksi verkko ja lokitus.",ex:"Oikea muoto on --ignore-daemonsets ja tarvittaessa --delete-emptydir-data. Muista huollon jälkeen oc adm uncordon.",c:"oc adm drain worker-2 --ignore-daemonsets --delete-emptydir-data"},
+{d:2,k:"Seuraus",q:"Mitä tapahtuu, kun ajat tämän tuotantoklusterissa?",
+ out:"$ oc delete project payments",
+ o:["Kaikki projektin resurssit poistetaan, myös secretit ja PVC:t. Jos palautuskäytäntö on Delete, myös levyjen data häviää. Ilman varmuuskopiota mitään ei saa takaisin.","Projekti siirtyy roskakoriin 30 päiväksi.","Vain podit poistetaan, ja deploymentit luovat ne uudelleen.","Komento pyytää aina erillisen vahvistuksen."],
+ w:[,"OpenShift-ympäristössä ei ole roskakoria.","Projektin poisto vie kaiken, myös deploymentit.","oc ei kysy vahvistusta, vaan komento lähtee heti."],
+ h:"Projekti on nimiavaruus. Mitä siihen kuuluu?",ex:"Siksi tuotannossa käytetään rajattuja oikeuksia ja varmuuskopiointia, esimerkiksi OADP:tä. Tarkista aina ensin konteksti komennolla oc whoami --show-context.",c:"oc whoami --show-context"},
+{d:2,k:"Seuraus",q:"Mitä tämä komento tekee projektissa app?",
+ out:"$ oc adm policy add-scc-to-user privileged -z default -n app",
+ o:["Jatkossa kaikki projektin podit, jotka käyttävät default-palvelutiliä, voivat ajaa etuoikeutettuina. Se on iso tietoturvariski.","Oikeus koskee vain podia, jossa komento ajetaan.","Oikeus koskee kaikkien projektien default-palvelutilejä.","Mitään ei muutu, koska SCC:t on poistettu OpenShift 4 -versiossa."],
+ w:[,"-z tarkoittaa palvelutiliä, ja oikeus koskee kaikkia sitä käyttäviä podeja.","-n app rajaa komennon yhteen projektiin.","SCC:t ovat yhä keskeinen suojausmekanismi OpenShift 4 -ympäristössä."],
+ h:"-z tarkoittaa palvelutiliä, ja lähes kaikki podit käyttävät oletuksena default-palvelutiliä.",ex:"Oikea tapa on luoda sovellukselle oma palvelutili ja antaa sille vain tarvittava SCC, esimerkiksi nonroot.",c:"oc create serviceaccount web-sa"},
+{d:3,t:1,q:"Skaalaa deployment web viiteen replikaan.",head:"oc scale",ans:"oc scale deployment/web --replicas=5",start:/^oc scale(\s|$)/,parts:[DEP("web"),[/(^|\s)--replicas[= ]5(\s|$)/,"--replicas=5"]],h:"Verbi on scale, ja replikoiden määrä annetaan valinnalla.",ex:"Jos HorizontalPodAutoscaler on käytössä, se kumoaa käsin tehdyn skaalauksen."},
+{d:3,t:1,q:"Näytä podin web-abc edellisen, kaatuneen kontin loki.",head:"oc logs",ans:"oc logs web-abc --previous",start:/^oc logs(\s|$)/,parts:[[/(^|\s)(pods?\/)?web-abc(\s|$)/,"podi web-abc"],[/(^|\s)(--previous(=true)?|-p)(\s|$)/,"--previous"]],h:"Valinta tarkoittaa edellistä.",ex:"CrashLoopBackOffin syy löytyy lähes aina edellisen kontin lokista."},
+{d:3,t:1,q:"Uusi versio rikkoi deploymentin api. Palauta edellinen versio.",head:"oc rollout",ans:"oc rollout undo deployment/api",start:/^oc rollout undo(\s|$)/,parts:[DEP("api")],h:"rollout-alikomento ja sana kumoamiselle.",ex:"oc rollout history deployment/api listaa revisiot, ja --to-revision=N palaa tiettyyn revisioon."},
+{d:3,t:1,q:"Lisää deploymentiin web ympäristömuuttuja LOG_LEVEL arvolla debug.",head:"oc set env",ans:"oc set env deployment/web LOG_LEVEL=debug",start:/^oc set env(\s|$)/,parts:[DEP("web"),[/(^|\s)LOG_LEVEL=debug(\s|$)/,"LOG_LEVEL=debug"]],h:"oc set muuttaa olemassa olevaa resurssia.",ex:"Muutos käynnistää uuden rolloutin. Valinnalla --list näet nykyiset muuttujat."},
+{d:3,t:1,q:"Avaa tunneli niin, että paikallinen portti 8080 ohjautuu servicen web porttiin 80.",head:"oc port-forward",ans:"oc port-forward svc/web 8080:80",start:/^oc port-forward(\s|$)/,parts:[[/(^|\s)(svc|service|services)\/web(\s|$)/,"kohde svc/web"],[/(^|\s)8080:80(\s|$)/,"portit 8080:80"]],h:"Kohde ensin, sitten paikallinen:etäportti.",ex:"Testaa sen jälkeen komennolla curl localhost:8080. Tunneli on auki niin kauan kuin komento on käynnissä."},
+{d:3,t:1,q:"Tarkista, saako käyttäjä alice poistaa deploymentteja projektissa shop.",head:"oc auth can-i",ans:"oc auth can-i delete deployments --as=alice -n shop",start:/^oc auth can-i(\s|$)/,parts:[[/(^|\s)delete(\s|$)/,"verbi delete"],[/(^|\s)(deployments?|deployments?\.apps|deploy)(\s|$)/,"resurssi deployments"],[/(^|\s)--as[= ]alice(\s|$)/,"--as=alice"],[/(^|\s)(-n[= ]?|--namespace[= ])shop(\s|$)/,"-n shop"]],h:"Kysy klusterilta toisen käyttäjän puolesta: --as.",ex:"Toisena käyttäjänä esiintyminen vaatii impersonate-oikeuden. --list näyttää kaikki oikeudet."},
+{d:3,t:1,q:"Merkitse node worker-1 ajoitukseen kelpaamattomaksi. Nykyiset podit saavat jäädä.",head:"oc adm",ans:"oc adm cordon worker-1",start:/^oc adm cordon(\s|$)/,parts:[[/(^|\s)(nodes?\/)?worker-1(\s|$)/,"node worker-1"]],h:"Eristä node, mutta älä tyhjennä sitä.",ex:"Palauta node komennolla oc adm uncordon worker-1."},
+{d:3,t:1,q:"Tyhjennä node worker-1 huoltoa varten. Ohita DaemonSet-podit ja salli emptyDir-datan poisto.",head:"oc adm drain",ans:"oc adm drain worker-1 --ignore-daemonsets --delete-emptydir-data",start:/^oc adm drain(\s|$)/,parts:[[/(^|\s)(nodes?\/)?worker-1(\s|$)/,"node worker-1"],[/(^|\s)--ignore-daemonsets(=true)?(\s|$)/,"--ignore-daemonsets"],[/(^|\s)--delete-emptydir-data(=true)?(\s|$)/,"--delete-emptydir-data"]],h:"drain ja kaksi valintaa, joista toinen puhuu DaemonSeteistä.",ex:"Jos PodDisruptionBudget estää häädön, drain odottaa. Älä ohita budjettia tuotannossa ilman syytä."}
+];
+const LAB=[
+{t:"Käynnistä klusteri ja kirjaudu",s:"OpenShift Local omalle koneelle",steps:[["Asenna crc-työkalu Red Hat Developer -sivustolta ja valmistele kone.","crc setup"],["Käynnistä klusteri. Ensimmäisellä kerralla komento kysyy pull secretin, jonka saat Red Hat Hybrid Cloud Console -palvelusta.","crc start"],["Ota oc käyttöön tässä shellissä.","eval $(crc oc-env)"],["Kirjaudu kehittäjänä (salasana developer).","oc login -u developer https://api.crc.testing:6443"]],ok:"oc whoami tulostaa developer."},
+{t:"Julkaise sovellus",s:"new-app, rollout ja route",steps:[["Luo projekti.","oc new-project lab"],["Julkaise Apache-palvelin Red Hat UBI -imagesta.","oc new-app --name=web --image=registry.access.redhat.com/ubi9/httpd-24"],["Odota, että rollout valmistuu.","oc rollout status deployment/web"],["Avaa route.","oc expose service/web --port=8080"],["Testaa osoite.","curl -s http://$(oc get route web -o jsonpath='{.spec.host}') | head -5"]],ok:"curl palauttaa Apachen testisivun HTML:n."},
+{t:"Skaalaa ja katso itsekorjautuvuus",s:"scale ja delete pod",steps:[["Skaalaa kolmeen.","oc scale deployment/web --replicas=3"],["Seuraa podeja toisessa ikkunassa.","oc get pods -w"],["Poista yksi podi ja katso, kuinka tilalle nousee uusi.","oc delete $(oc get pods -o name | head -1)"]],ok:"Podeja on jälleen kolme, ja yhdellä on uusi nimi."},
+{t:"Riko ja korjaa: ImagePullBackOff",s:"oireet, describe ja rollout undo",steps:[["Vaihda tahallaan image, jota ei ole olemassa.","oc set image deployment/web '*=registry.access.redhat.com/ubi9/httpd-24:eiole'"],["Katso tila.","oc get pods"],["Etsi syy uuden podin tapahtumista.","oc get events --sort-by=.lastTimestamp | tail -5"],["Korjaa palaamalla edelliseen versioon.","oc rollout undo deployment/web"]],ok:"Tapahtumissa näkyy imagen haun virhe, ja undo:n jälkeen podit ovat taas Running-tilassa. Huomaa, että vanhat podit palvelivat koko ajan: rullaava päivitys suojasi sinua."},
+{t:"Riko ja korjaa: muisti loppuu",s:"OOMKilled ja resurssirajat",steps:[["Aseta liian pieni muistiraja.","oc set resources deployment/web --limits=memory=8Mi"],["Seuraa podeja. Tila vaihtelee versiosta riippuen, esimerkiksi OOMKilled tai CrashLoopBackOff.","oc get pods -w"],["Tutki uusimman podin describe-tulosteesta kohdat Last State ja Events.","oc describe $(oc get pods --sort-by=.metadata.creationTimestamp -o name | tail -1)"],["Korjaa järkevällä rajalla.","oc set resources deployment/web --limits=memory=256Mi"]],ok:"Löydät syyn describe-tulosteesta, esimerkiksi OOMKilled. Korjauksen jälkeen podit pysyvät pystyssä."},
+{t:"Konfiguraatio ja oikeudet",s:"configmap, env ja auth can-i",steps:[["Luo ConfigMap.","oc create configmap web-cfg --from-literal=GREETING=moi"],["Tuo se ympäristömuuttujiksi.","oc set env deployment/web --from=configmap/web-cfg"],["Tarkista kontista.","oc exec deployment/web -- env | grep GREETING"],["Selvitä omat oikeutesi.","oc auth can-i get nodes"]],ok:"GREETING=moi näkyy kontissa, ja can-i get nodes vastaa developerina no."},
+{t:"Ylläpitäjänä: klusterin terveys",s:"kubeadmin, operaattorit ja node",steps:[["Hae ylläpitäjän tunnukset ja kirjaudu niillä.","crc console --credentials"],["Tarkista operaattorit. OpenShift Local poistaa Cluster Monitoring Operatorin oletuksena käytöstä, joten monitorointiin liittyvät rivit voivat poiketa tavallisesta klusterista.","oc get clusteroperators"],["Avaa debug-shell nodelle (OpenShift Local -ympäristössä node on yksi).","oc debug node/$(oc get nodes -o jsonpath='{.items[0].metadata.name}')"],["Aja debug-shellissä tämä: se listaa noden kontit noden omalla crictl-työkalulla. Poistu lopuksi komennolla exit.","chroot /host crictl ps | head"]],ok:"Näet noden kontit suoraan crictl-työkalulla.",warn:"Älä aja drainia OpenShift Local -ympäristössä. Klusterissa on vain yksi node, joten kaikki pysähtyisi."},
+{t:"Cordon ja siivous",s:"turvallinen node-harjoitus ja projektin poisto",steps:[["Merkitse node ajoitukseen kelpaamattomaksi.","oc adm cordon $(oc get nodes -o jsonpath='{.items[0].metadata.name}')"],["Skaalaa web neljään ja katso, että uusi podi jää Pending-tilaan.","oc scale deployment/web --replicas=4 -n lab && oc get pods -n lab"],["Palauta node heti.","oc adm uncordon $(oc get nodes -o jsonpath='{.items[0].metadata.name}')"],["Siivoa harjoitusprojekti.","oc delete project lab"]],ok:"Pending-podi käynnistyy uncordonin jälkeen, ja harjoitusprojekti on poistettu.",warn:"Muista uncordon. Muuten OpenShift Local ei pysty käynnistämään uusia podeja."}
+];
+Q.forEach((q,i)=>q.id="K"+String(i+1).padStart(2,"0"));
+const GOOD=["Juuri noin!","Podi pystyssä!","Klusteri kiittää.","Tuo jää muistiin.","Puhdas suoritus.","Kuin vanha tekijä."];
+const BAD=["Ei haittaa – jokainen admin on ajanut väärän komennon.","Lähellä! Nyt tämä jää mieleen.","Tästä oppii eniten.","Hyvä yritys. Katso selitys, ensi kerralla osut."];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const fmt=n=>n.toLocaleString("fi-FI");
+const hex='<svg viewBox="0 0 18 20" aria-hidden="true"><path d="M9 0l9 5v10l-9 5-9-5V5z"/></svg>';
+const isCmd=s=>/^oc\s/.test(s);
+const tok=s=>esc(s).split(" ").map(t=>`<span class="nw">${t}</span>`).join(" ");
+const hl=s=>esc(s).replace(/&lt;(.*?)&gt;/g,'<span class="hl">$1</span>');
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let S={},best=store.get("oc2-best",0),labDone=store.get("oc2-lab",[]);
+function newGame(mode){
+  const by=d=>shuf(Q.filter(q=>q.d===d)),p=[by(1),by(2),by(3)];
+  S={mode,i:0,qs:[...p[0].slice(0,5),...p[1].slice(0,5),...p[2].slice(0,5)],spare:{1:p[0].slice(5),2:p[1].slice(5),3:p[2].slice(5)},done:false,res:[]};
+  ["l50","lHint","lSwap"].forEach(id=>$("#"+id).disabled=false);
+  $("#lWalk").style.display=mode==="game"?"":"none";
+  view(mode);ask();
+}
+function view(v){
+  $("#mGame").setAttribute("aria-pressed",v==="game");$("#mPrac").setAttribute("aria-pressed",v==="prac");$("#mLab").setAttribute("aria-pressed",v==="lab");
+  $("#gameView").classList.toggle("off",v==="lab");$("#labView").classList.toggle("on",v==="lab");
+  if(v==="lab")renderLab();
+}
+function ladder(){
+  $("#ladder").innerHTML=LV.map((l,k)=>`<li title="${l[0]}" class="${l[2]?"safe ":""}${k<S.i?"done ":""}${k===S.i&&!S.done?"now":""}">${hex}<span class="nm">${l[0]}</span><span class="xp">${fmt(l[1])} XP</span></li>`).join("");
+  score();
+  const now=$("#ladder .now");if(now){const L=$("#ladder");L.scrollTo({left:now.offsetLeft-L.clientWidth/2+now.clientWidth/2,behavior:"auto"})}
+}
+function secured(){return S.i>0?LV[S.i-1][1]:0}
+function safeNow(){let v=0,k2=-1;for(let k=0;k<S.i;k++)if(LV[k][2]){v=LV[k][1];k2=k}return [v,k2]}
+function score(){
+  const el=$("#score");
+  if(S.done){el.innerHTML="";return}
+  if(S.mode==="prac"){const n=S.res.filter(x=>x.ok).length;el.innerHTML=`<div><small>Harjoitustila</small><b>${n}/${S.res.length} oikein</b></div><div><small>Kysymys</small><b>${S.i+1}/15</b></div>`;return}
+  const [sv]=safeNow();
+  el.innerHTML=`<div class="safe"><small>Varmistettu<span class="lg"> (Lopeta ja ota pisteet)</span></small><b>${fmt(secured())} XP</b></div><div><small>Tavoittelet<span class="lg">: ${esc(LV[S.i][0])}</span></small><b>${fmt(LV[S.i][1])} XP</b></div><div class="risk"><small>Väärä vastaus nyt</small><b>${fmt(sv)} XP</b></div>`;
+}
+function head(q){return `<div class="lvl">Taso ${S.i+1}/15 · ${LV[S.i][0]} · ${fmt(LV[S.i][1])} XP${LV[S.i][2]?" · turvataso":""} <span class="tag">${q.t?"Kirjoita komento":q.k}</span></div>`}
+function ask(){
+  const q=S.qs[S.i];S.answered=false;S.tries=0;
+  $("#barTxt").textContent=S.mode==="game"?"pelitila":"harjoitustila";
+  $("#l50t").textContent=q.t?"Näytä alku":"Poista kaksi";
+  let body=`<div class="q">${head(q)}<p class="qt">${esc(q.q)}</p>${q.out?`<pre class="out">${hl(q.out)}</pre>`:""}`;
+  if(q.t){
+    body+=`</div><div class="typer"><form id="tf" autocomplete="off"><label for="ti">$</label><input id="ti" spellcheck="false" autocapitalize="off" placeholder="oc ..." aria-label="Kirjoita komento"><button class="go">Aja</button></form>
+    <div class="typemsg" id="tm" role="status"></div><button class="giveup" id="gu">En tiedä – näytä oikea vastaus</button></div>`;
+  }else{
+    S.opts=shuf([0,1,2,3]);const long=q.o.some(o=>o.length>60);
+    body+=`<div class="prompt">[${esc(LV[S.i][0].toLowerCase())}@klusteri ~]$<span class="cur"></span></div></div>
+    <div class="opts${long?" long":""}">${S.opts.map((o,k)=>`<button class="opt" data-k="${o}"><b>${"ABCD"[k]}</b><span>${isCmd(q.o[o])?`<code>${tok(q.o[o])}</code>`:esc(q.o[o])}</span></button>`).join("")}</div>`;
+  }
+  $("#stage").innerHTML=body;$("#extra").innerHTML="";$("#tools").style.display="";
+  $("#lWalk").disabled=S.i===0;
+  if(q.t){$("#tf").onsubmit=e=>{e.preventDefault();check()};$("#gu").onclick=()=>result(false,null);$("#ti").focus()}
+  else document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>result(+b.dataset.k===0,+b.dataset.k));
+  ladder();
+  if(S.i>0){const t=$(".term").getBoundingClientRect();if(t.top<0||t.top>innerHeight*.6)$("#score").scrollIntoView({block:"start",behavior:"auto"})}
+}
+function norm(s){return s.trim().replace(/^\$\s*/,"").replace(/\s+/g," ")}
+function check(){
+  if(S.answered)return;const q=S.qs[S.i],v=norm($("#ti").value);if(!v)return $("#tm").textContent="Kirjoita komento ensin.";
+  if(/^kubectl\s/.test(v)){$("#tm").textContent="Tässä pelissä käytetään oc-komentoa. Vaihda kubectl tilalle oc.";return}
+  const startOk=q.start.test(v),miss=q.parts.filter(p=>!p[0].test(v)).map(p=>p[1]);
+  if(startOk&&!miss.length)return result(true,v);
+  S.tries++;
+  if(S.tries>=2)return result(false,v);
+  $("#tm").textContent=startOk?`Lähellä! Komento on oikea, mutta tämä puuttuu tai on väärin: ${miss.join(", ")}. Yksi yritys jäljellä.`:`Komento ei osu oikeaan. Mieti verbiä uudelleen. Yksi yritys jäljellä.`;
+  $("#ti").select();
+}
+function result(ok,pickd){
+  if(S.answered)return;S.answered=true;const q=S.qs[S.i];S.res.push({d:q.d,ok});
+  let why="";
+  if(q.t){$("#ti").disabled=true;$("#tf .go").disabled=true;$("#gu").style.display="none";$("#tm").textContent=""}
+  else{document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;const v=+b.dataset.k;if(v===0)b.classList.add("ok");else if(v===pickd)b.classList.add("bad")});if(!ok&&q.w[pickd])why=`<p class="why"><strong>Miksi ei näin:</strong> ${esc(q.w[pickd])}</p>`}
+  const right=q.t?q.ans:q.o[0],cmd=q.t?q.ans:q.c,last=S.i===14;
+  const btn=(ok||S.mode==="prac")?(last?"Katso tulos":"Seuraava taso"):"Katso tulos";
+  $("#extra").innerHTML=`<div class="fb ${ok?"ok":"bad"}"><h2>${esc(ok?pick(GOOD):pick(BAD))}</h2>${why}
+  ${ok?"":`<p><strong>Oikea vastaus:</strong> ${isCmd(right)?`<code>${tok(right)}</code>`:esc(right)}</p>`}<p>${esc(q.ex)}</p>
+  <div class="try"><code>${tok(cmd)}</code><button class="copy" id="cp">Kopioi</button></div>
+  <button class="next" id="nx">${btn}</button><a class="fblink" target="_blank" rel="noopener" href="${esc(issue("kysymys.yml",`[${q.id}] ${q.q.slice(0,70)}`,{"kysymys-id":q.id,"kysymys":q.q,"vastaus":q.t?(pickd||"(ei vastausta)"):(pickd!=null?q.o[pickd]:""),"oikea":right}))}">Ilmoita ongelmasta tässä kysymyksessä</a></div>`;
+  $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(cmd);$("#cp").textContent="Kopioitu"}catch(e){$("#cp").textContent="Valitse ja kopioi"}};
+  $("#tools").style.display="none";score();
+  $("#nx").onclick=()=>{if(ok||S.mode==="prac"){S.i++;if(S.i>14)finish(true);else ask()}else finish(false)};
+  $("#nx").focus({preventScroll:true});
+  $(".fb").scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
+function finish(won){
+  S.done=true;$("#tools").style.display="none";$("#extra").innerHTML="";score();
+  const cnt=d=>{const r=S.res.filter(x=>x.d===d);return r.length?`${r.filter(x=>x.ok).length}/${r.length}`:"–"};
+  let big="",title,line,reason="";
+  if(S.mode==="prac"){const n=S.res.filter(x=>x.ok).length;title=`${n}/15 oikein`;line=n>=12?"Olet valmis pelitilaan ja labraan.":n>=8?"Hyvä pohja. Pelaa uudelleen: kysymykset arvotaan joka kerta.":"Jokainen kierros opettaa. Labrassa asiat jäävät mieleen parhaiten."}
+  else{
+    let idx=-1;if(won&&S.i>14)idx=14;else if(S.walk)idx=S.i-1;else idx=safeNow()[1];
+    const xp=idx>=0?LV[idx][1]:0;
+    if(idx===14)reason="";
+    else if(S.walk)reason=`Lopetit ja otit varmistetut pisteet: läpäisit ${S.i} tasoa.`;
+    else if(idx>=0)reason=`Läpäisit ${S.i} tasoa (${fmt(secured())} XP). Väärä vastaus pudotti viimeisimmälle turvatasolle: taso ${idx+1}, ${LV[idx][0]} (${fmt(xp)} XP).`;
+    else reason=S.i?`Läpäisit ${S.i} tasoa (${fmt(secured())} XP), mutta ensimmäinen turvataso on taso 5, joten väärä vastaus pudotti alkuun. Lopeta ja ota pisteet -painikkeella olisit saanut ${fmt(secured())} XP.`:"Ensimmäinen vastaus meni väärin, joten pisteitä ei vielä kertynyt.";big=`<div class="big">${fmt(xp)} XP</div>`;
+    title=idx===14?"Klusterin Waltias!":idx>=0?LV[idx][0]:"Matka alkoi";
+    if(xp>best){best=xp;store.set("oc2-best",best)}
+    line=idx===14?"Kaikki 15 tasoa läpi, myös itse kirjoitetut komennot. Seuraava askel on labra: tee sama oikeassa klusterissa.":xp?"Turvataso piti. Jokainen kierros vie pidemmälle.":"Ensimmäiset askeleet ovat vaikeimmat. Harjoitustilassa etenet ilman pudotusta."
+  }
+  $("#stage").innerHTML=`<div class="end"><div class="lvl">${S.mode==="game"?"Peli päättyi":"Harjoitus valmis"}</div>${big}<h2>${esc(title)}</h2>${reason?`<p class="reason">${esc(reason)}</p>`:""}<p>${esc(line)}</p>
+  <div class="split"><div><b>${cnt(1)}</b>Tilanteet</div><div><b>${cnt(2)}</b>Oireet ja seuraukset</div><div><b>${cnt(3)}</b>Kirjoitetut komennot</div></div>
+  ${S.mode==="game"?`<p>Paras tuloksesi tässä selaimessa: ${fmt(best)} XP</p>`:""}
+  <p>Peli opettaa tunnistamaan. Vasta oikeassa klusterissa opit tekemään.</p>
+  <p><a class="fblink" target="_blank" rel="noopener" href="${esc(issue("palaute.yml","[Palaute] "+(S.mode==="game"?"Pelitila":"Harjoitustila"),{"tulos":`${S.mode==="game"?"Pelitila":"Harjoitustila"}: ${title}. Tilanteet ${cnt(1)}, oireet ja seuraukset ${cnt(2)}, kirjoitetut ${cnt(3)}.`}))}">Kerro, miltä peli tuntui – 2 minuuttia</a></p>
+  <div class="row"><button class="next" id="toLab">Siirry labraan</button><button class="ghost" id="again">Pelaa uudelleen</button><button class="ghost" id="other">${S.mode==="game"?"Harjoitustila":"Pelitila"}</button></div></div>`;
+  $("#toLab").onclick=()=>view("lab");$("#again").onclick=()=>newGame(S.mode);$("#other").onclick=()=>newGame(S.mode==="game"?"prac":"game");
+  $("#toLab").focus();ladder();
+}
+function renderLab(){
+  $("#missions").innerHTML=LAB.map((m,i)=>`<details class="mission${labDone.includes(i)?" ok":""}"${i===0||(!labDone.includes(i)&&labDone.includes(i-1))?" open":""}>
+  <summary><span class="n">${labDone.includes(i)?"✓":i+1}</span><span><strong>${esc(m.t)}</strong><small>${esc(m.s)}</small></span></summary>
+  <div class="body"><ol>${m.steps.map(s=>`<li>${esc(s[0])}<div class="try"><code>${esc(s[1])}</code><button class="copy" data-c="${esc(s[1])}">Kopioi</button></div></li>`).join("")}</ol>
+  <div class="chk"><strong>Onnistuit, kun:</strong> ${esc(m.ok)}</div>${m.warn?`<div class="warn"><strong>Varoitus:</strong> ${esc(m.warn)}</div>`:""}
+  <label class="mark"><input type="checkbox" data-i="${i}"${labDone.includes(i)?" checked":""}> Tehty</label></div></details>`).join("");
+  $("#progBar").style.width=(labDone.length/LAB.length*100)+"%";
+  $("#progTxt").textContent=`${labDone.length}/${LAB.length} tehtävää tehty`;
+  document.querySelectorAll("#missions .copy").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.c);b.textContent="Kopioitu"}catch(e){b.textContent="Valitse ja kopioi"}});
+  document.querySelectorAll("#missions input").forEach(c=>c.onchange=()=>{const i=+c.dataset.i;labDone=c.checked?[...new Set([...labDone,i])]:labDone.filter(x=>x!==i);store.set("oc2-lab",labDone);renderLab()});
+}
+$("#l50").onclick=()=>{if(S.answered||S.done)return;const q=S.qs[S.i];$("#l50").disabled=true;
+  if(q.t){$("#ti").value=q.head+" ";$("#ti").focus()}
+  else shuf([1,2,3]).slice(0,2).forEach(v=>{const b=document.querySelector(`.opt[data-k="${v}"]`);b.classList.add("gone");b.disabled=true})};
+$("#lHint").onclick=()=>{if(S.answered||S.done)return;$("#lHint").disabled=true;$("#extra").innerHTML=`<div class="hint"><strong>Mentori:</strong> ${esc(S.qs[S.i].h)}</div>`};
+$("#lSwap").onclick=()=>{if(S.answered||S.done)return;const sp=S.spare[S.qs[S.i].d];if(!sp.length)return;$("#lSwap").disabled=true;S.qs[S.i]=sp.shift();ask()};
+$("#lWalk").onclick=()=>{if(S.done||S.answered)return;S.walk=true;finish(false)};
+$("#mGame").onclick=()=>newGame("game");$("#mPrac").onclick=()=>newGame("prac");$("#mLab").onclick=()=>view("lab");
+document.addEventListener("keydown",e=>{if(S.done||S.answered||e.target.closest("input,textarea")||$("#labView").classList.contains("on"))return;const m="abcd1234".indexOf(e.key.toLowerCase());if(m>=0){const b=document.querySelectorAll(".opt")[m%4];if(b&&!b.disabled)b.click()}});
+addEventListener("resize",()=>{if(S.qs)ladder()});
+$("#fbTop").href=issue("palaute.yml","[Palaute] ",{});
+newGame("game");
+}
+</script>
+</body>
+</html>

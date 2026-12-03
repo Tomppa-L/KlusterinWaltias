@@ -1,0 +1,41 @@
+name: Yleinen palaute
+description: Miltä peli tuntui ja mitä siihen pitäisi lisätä
+title: "[Palaute] "
+labels: ["palaute"]
+body:
+  - type: dropdown
+    id: rooli
+    attributes:
+      label: Mikä kuvaa sinua parhaiten?
+      options:
+        - Opettelen OpenShiftiä
+        - Kehittäjä, käytän OpenShiftiä
+        - Ylläpitäjä tai platform engineer
+        - Kouluttaja tai opettaja
+        - Muu
+  - type: dropdown
+    id: laite
+    attributes:
+      label: Millä laitteella pelasit?
+      options:
+        - Tietokone
+        - Puhelin
+        - Tabletti
+  - type: textarea
+    id: hyvaa
+    attributes:
+      label: Mikä toimi hyvin?
+  - type: textarea
+    id: parannettavaa
+    attributes:
+      label: Mikä pitäisi korjata tai mitä puuttuu?
+    validations:
+      required: true
+  - type: input
+    id: tulos
+    attributes:
+      label: Tuloksesi
+  - type: input
+    id: versio
+    attributes:
+      label: Pelin versio
